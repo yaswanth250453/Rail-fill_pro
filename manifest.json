@@ -1,0 +1,71 @@
+{
+  "manifest_version": 3,
+  "name": "RailFill Pro",
+  "version": "1.0.4",
+  "description": "Auto-fills IRCTC passenger details, handles payments and solves captchas for Tatkal/General booking",
+
+  "icons": {
+    "16": "ICON/favicon-16x16.png",
+    "32": "ICON/favicon-32x32.png",
+    "192": "ICON/android-chrome-192x192.png",
+    "512": "ICON/android-chrome-512x512.png"
+  },
+
+  "action": {
+    "default_popup": "index.html",
+    "default_icon": {
+      "16": "ICON/favicon-16x16.png",
+      "32": "ICON/favicon-32x32.png",
+      "192": "ICON/android-chrome-192x192.png"
+    }
+  },
+
+  "background": {
+    "service_worker": "background.js"
+  },
+
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "tabs",
+    "clipboardWrite"
+  ],
+
+  "host_permissions": [
+    "*://www.irctc.co.in/*",
+    "*://secure.paytmpayments.com/*",
+    "*://www.irctcipay.com/*",
+    "*://*.phonepe.com/*",
+    "https://generativelanguage.googleapis.com/*"
+  ],
+
+  "content_scripts": [
+    {
+      "matches": ["*://www.irctc.co.in/*"],
+      "js": [
+        "filler.js",
+        "review.js",
+        "confirmPay.js",
+        "paymentHandler.js",
+        "captchaSolver.js"
+      ],
+      "all_frames": true
+    },
+    {
+      "matches": ["*://secure.paytmpayments.com/*"],
+      "js": ["paymentHandler.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["*://www.irctcipay.com/*"],
+      "js": ["paymentHandler.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["*://*.phonepe.com/*"],
+      "js": ["paymentHandler.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

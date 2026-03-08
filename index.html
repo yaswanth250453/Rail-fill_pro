@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RailFill Pro</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:        #0a0c10;
+      --surface:   #111318;
+      --card:      #181c24;
+      --border:    #252a35;
+      --accent:    #f97316;
+      --accent2:   #fb923c;
+      --text:      #e8eaf0;
+      --muted:     #5a6070;
+      --green:     #22c55e;
+      --red:       #ef4444;
+      --radius:    10px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 400px;
+      min-height: 540px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+    }
+    .header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo { display: flex; align-items: center; gap: 9px; }
+    .logo-icon {
+      width: 32px; height: 32px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: grid; place-items: center;
+      font-size: 17px;
+    }
+    .logo-text { font-size: 15px; font-weight: 800; letter-spacing: .5px; }
+    .logo-sub  { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--muted); letter-spacing: 1.5px; }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+    .tabs {
+      display: flex;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .tab {
+      flex: 1; padding: 10px 0; text-align: center;
+      font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
+      cursor: pointer; color: var(--muted);
+      border-bottom: 2px solid transparent;
+      transition: all .2s;
+    }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab:hover:not(.active) { color: var(--text); }
+
+    .body { padding: 16px 18px; max-height: 460px; overflow-y: auto; }
+    .body::-webkit-scrollbar { width: 4px; }
+    .body::-webkit-scrollbar-track { background: transparent; }
+    .body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .section-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 8px; margin-top: 14px;
+    }
+    .section-label:first-child { margin-top: 0; }
+
+    .passenger-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px; margin-bottom: 8px; position: relative;
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
+    }
+    .card-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px; background: var(--accent); color: #000;
+      border-radius: 5px; padding: 2px 7px; font-weight: 700;
+    }
+    .btn-remove {
+      background: none; border: none; cursor: pointer;
+      color: var(--muted); font-size: 16px; line-height: 1; transition: color .15s;
+    }
+    .btn-remove:hover { color: var(--red); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    label {
+      display: block;
+      font-size: 10px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 4px;
+    }
+    input, select {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      padding: 7px 9px;
+      outline: none;
+      transition: border-color .15s;
+      appearance: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%235a6070'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 9px center; padding-right: 26px;
+    }
+
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 10px 13px; margin-bottom: 6px;
+    }
+    .toggle-info { flex: 1; }
+    .toggle-name { font-size: 12px; font-weight: 700; }
+    .toggle-desc { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .toggle { position: relative; width: 38px; height: 20px; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; inset: 0;
+      background: var(--border); border-radius: 20px; cursor: pointer; transition: background .2s;
+    }
+    .slider::before {
+      content: ''; position: absolute;
+      width: 14px; height: 14px; background: #fff;
+      border-radius: 50%; left: 3px; top: 3px; transition: transform .2s;
+    }
+    .toggle input:checked + .slider { background: var(--accent); }
+    .toggle input:checked + .slider::before { transform: translateX(18px); }
+
+    .payment-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+    .payment-grid .pay-option { min-height: 54px; }
+    .pay-option {
+      background: var(--card); border: 1.5px solid var(--border);
+      border-radius: var(--radius); padding: 11px 13px; cursor: pointer;
+      transition: all .15s; display: flex; align-items: center; gap: 9px;
+    }
+    .pay-option:hover { border-color: var(--accent); }
+    .pay-option.selected { border-color: var(--accent); background: rgba(249,115,22,.07); }
+    .pay-icon { font-size: 20px; }
+    .pay-label { font-size: 12px; font-weight: 700; }
+    .pay-sub { font-size: 10px; color: var(--muted); }
+
+    .btn {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      width: 100%; padding: 10px; border-radius: var(--radius);
+      font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 800;
+      letter-spacing: .5px; cursor: pointer; border: none; transition: all .15s;
+    }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #000; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent2); }
+    .btn-ghost { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .btn-add { background: transparent; border: 1.5px dashed var(--border); color: var(--muted); margin-top: 4px; }
+    .btn-add:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+
+    #toast {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%) translateY(40px);
+      background: var(--green); color: #000;
+      font-weight: 800; font-size: 11px; letter-spacing: .5px;
+      padding: 7px 16px; border-radius: 20px;
+      opacity: 0; transition: all .3s;
+      pointer-events: none; white-space: nowrap; z-index: 999;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .divider { height: 1px; background: var(--border); margin: 14px 0; }
+
+    .notes-box {
+      margin-top: 14px;
+      background: rgba(249,115,22,.06);
+      border: 1px solid rgba(249,115,22,.2);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius); padding: 10px 12px;
+    }
+    .notes-title {
+      font-size: 9px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 8px;
+      display: flex; align-items: center; gap: 5px;
+    }
+    .notes-title::before { content: "⚠"; font-size: 11px; }
+    .notes-list { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+    .notes-list li {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px; color: #c8a87a;
+      padding-left: 12px; position: relative; line-height: 1.5;
+    }
+    .notes-list li::before { content: "›"; position: absolute; left: 0; color: var(--accent); font-weight: 800; }
+    .notes-list li b { color: var(--accent2); font-weight: 700; }
+
+    /* ── Captcha panel styles ── */
+    .captcha-preview {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); min-height: 62px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 10px; overflow: hidden;
+    }
+    .no-captcha { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); }
+
+    .result {
+      display: none;
+      background: rgba(34,197,94,.07);
+      border: 1px solid rgba(34,197,94,.25);
+      border-left: 3px solid var(--green);
+      border-radius: var(--radius);
+      padding: 10px 13px; margin-bottom: 10px;
+      align-items: center; gap: 10px;
+    }
+    .result.show { display: flex; }
+    .result-lbl { font-size: 9px; color: var(--green); font-weight: 800; margin-bottom: 4px; font-family: 'JetBrains Mono', monospace; }
+    #solved {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 22px; font-weight: 700;
+      color: var(--green); letter-spacing: 4px;
+    }
+    .etag {
+      margin-left: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px; color: var(--green);
+      background: rgba(34,197,94,.1);
+      border: 1px solid rgba(34,197,94,.2);
+      border-radius: 4px; padding: 2px 7px;
+    }
+
+    .sbar {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 12px; margin-bottom: 10px;
+      font-family: 'JetBrains Mono', monospace; font-size: 10px;
+    }
+    .cs-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--muted); flex-shrink: 0; transition: background .3s;
+    }
+    .cs-dot.ok   { background: var(--green); box-shadow: 0 0 5px var(--green); }
+    .cs-dot.busy { background: var(--accent); box-shadow: 0 0 5px var(--accent); }
+    .cs-dot.warn { background: #f59e0b; box-shadow: 0 0 5px #f59e0b; }
+
+    .warn-box {
+      background: rgba(249,115,22,.08);
+      border: 1px solid rgba(249,115,22,.3);
+      border-radius: var(--radius);
+      padding: 9px 12px; margin-bottom: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px; color: #f59e0b; line-height: 1.6;
+    }
+    .warn-box b { color: var(--accent); }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spin-icon {
+      display: inline-block; width: 10px; height: 10px;
+      border: 2px solid var(--border); border-top-color: var(--accent);
+      border-radius: 50%; animation: spin .6s linear infinite;
+      margin-right: 4px; vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">🚆</div>
+    <div>
+      <div class="logo-text">RailFill Pro</div>
+      <div class="logo-sub">IRCTC Auto-Booking</div>
+    </div>
+  </div>
+  <div class="status-dot" title="Extension Active"></div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="passengers">Passengers</div>
+  <div class="tab" data-tab="booking">Booking</div>
+  <div class="tab" data-tab="payment">Payment</div>
+  <div class="tab" data-tab="captcha">Captcha</div>
+</div>
+
+<div class="body">
+
+  <!-- ══ PASSENGERS PANEL ══ -->
+  <div class="panel active" id="tab-passengers">
+    <div id="passenger-list"></div>
+    <button class="btn btn-add" id="btn-add-passenger">＋ Add Passenger</button>
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="btn-clear">Clear All</button>
+      <button class="btn btn-primary" id="btn-save">Save</button>
+    </div>
+  </div>
+
+  <!-- ══ BOOKING PANEL ══ -->
+  <div class="panel" id="tab-booking">
+    <div class="section-label">Seat Options</div>
+    <div class="toggle-row">
+      <div class="toggle-info">
+        <div class="toggle-name">Auto Upgrade</div>
+        <div class="toggle-desc">Upgrade to available higher class if selected unavailable</div>
+      </div>
+      <label class="toggle"><input type="checkbox" id="chk-auto-upgrade"/><span class="slider"></span></label>
+    </div>
+    <div class="toggle-row">
+      <div class="toggle-info">
+        <div class="toggle-name">Confirm Berth Only</div>
+        <div class="toggle-desc">Skip waitlist — book only confirmed berths</div>
+      </div>
+      <label class="toggle"><input type="checkbox" id="chk-confirm-berth"/><span class="slider"></span></label>
+    </div>
+    <div class="divider"></div>
+    <div class="section-label">Auto Actions</div>
+    <div class="toggle-row">
+      <div class="toggle-info">
+        <div class="toggle-name">Auto Confirm Payment</div>
+        <div class="toggle-desc">Auto-confirm on e-wallet confirmation screen</div>
+      </div>
+      <label class="toggle"><input type="checkbox" id="chk-auto-confirm"/><span class="slider"></span></label>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="btn-booking-reset">Reset</button>
+      <button class="btn btn-primary" id="btn-booking-save">Save</button>
+    </div>
+    <div class="notes-box">
+      <div class="notes-title">Instructions</div>
+      <ul class="notes-list">
+        <li>Enable Auto Upgrade only for General quota tickets.</li>
+        <li>Confirm Berth should be ON for Tatkal bookings.</li>
+        <li>Auto Confirm Payment works only with E-Wallet / card flow.</li>
+        <li>Settings here apply globally to all passengers in the list.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ══ PAYMENT PANEL ══ -->
+  <div class="panel" id="tab-payment">
+    <div class="section-label">Select Payment Method</div>
+    <div class="payment-grid">
+      <div class="pay-option" data-method="card" id="pay-card">
+        <div class="pay-icon">💳</div>
+        <div><div class="pay-label">Card</div><div class="pay-sub">Debit / Credit</div></div>
+      </div>
+      <div class="pay-option" data-method="upi-ipay" id="pay-upi-ipay">
+        <div class="pay-icon">⚡</div>
+        <div><div class="pay-label">UPI (iPay)</div><div class="pay-sub">IRCTC iPay</div></div>
+      </div>
+      <div class="pay-option" data-method="upi-paytm" id="pay-upi-paytm">
+        <div class="pay-icon">🔵</div>
+        <div><div class="pay-label">UPI (Paytm)</div><div class="pay-sub">Paytm / BHIM</div></div>
+      </div>
+      <div class="pay-option" data-method="upi-phonepe" id="pay-upi-phonepe">
+        <div class="pay-icon">🟣</div>
+        <div><div class="pay-label">UPI (PhonePe)</div><div class="pay-sub">PhonePe UPI</div></div>
+      </div>
+    </div>
+    <div id="paytm-upi-section" style="display:none;margin-top:10px;">
+      <div class="section-label">Paytm UPI ID</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input type="text" id="inp-paytm-upi" placeholder="e.g. 9999999999@ptaxis" style="flex:1;"/>
+        <button class="btn btn-ghost" id="btn-copy-paytm-upi" style="width:auto;padding:7px 11px;font-size:11px;" title="Copy">⎘</button>
+      </div>
+      <div id="paytm-upi-status" style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);margin-top:5px;min-height:14px;"></div>
+    </div>
+    <div id="ipay-upi-section" style="display:none;margin-top:10px;">
+      <div class="section-label">iPay UPI ID</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input type="text" id="inp-ipay-upi" placeholder="e.g. name@upi" style="flex:1;"/>
+        <button class="btn btn-ghost" id="btn-copy-ipay-upi" style="width:auto;padding:7px 11px;font-size:11px;" title="Copy">⎘</button>
+      </div>
+      <div id="ipay-upi-status" style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);margin-top:5px;min-height:14px;"></div>
+    </div>
+    <div id="phonepe-upi-section" style="display:none;margin-top:10px;">
+      <div class="section-label">PhonePe UPI ID</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input type="text" id="inp-phonepe-upi" placeholder="e.g. number@ybl" style="flex:1;"/>
+        <button class="btn btn-ghost" id="btn-copy-phonepe-upi" style="width:auto;padding:7px 11px;font-size:11px;" title="Copy">⎘</button>
+      </div>
+      <div id="phonepe-upi-status" style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);margin-top:5px;min-height:14px;"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="btn-payment-reset">Reset</button>
+      <button class="btn btn-primary" id="btn-payment-save">Save</button>
+    </div>
+    <div class="notes-box">
+      <div class="notes-title">Instructions</div>
+      <ul class="notes-list">
+        <li>Card flow routes through E-Wallet — select your saved card inside.</li>
+        <li>UPI (Paytm) requires your Paytm UPI ID saved below before booking.</li>
+        <li>UPI (iPay) and PhonePe UPI IDs must contain @ to be valid.</li>
+        <li>PhonePe auto-fill works only on the <b>transact/sltv3</b> page.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ══ CAPTCHA PANEL ══ -->
+  <!-- All IDs here match original captcha popup.js exactly -->
+  <div class="panel" id="tab-captcha">
+
+    <div class="warn-box" id="apiWarn" style="display:none;">
+      <b>⚠ Gemini API key not set</b><br>
+      Add your free key below. Get one at<br>
+      <span style="color:var(--accent)">aistudio.google.com/app/apikey</span>
+    </div>
+
+    <div class="sbar">
+      <div class="cs-dot" id="dot"></div>
+      <span id="stxt">Ready</span>
+    </div>
+
+    <div class="captcha-preview">
+      <img id="prevImg" alt="captcha preview" style="max-width:100%;max-height:62px;display:none;"/>
+      <span class="no-captcha" id="prevHint">No captcha detected</span>
+    </div>
+
+    <div class="result" id="resWrap">
+      <div>
+        <div class="result-lbl">✅ SOLVED</div>
+        <div id="solved">—</div>
+      </div>
+      <span class="etag" id="etag">—</span>
+    </div>
+
+    <div class="toggle-row" style="margin-bottom:8px;">
+      <div class="toggle-info">
+        <div class="toggle-name">Auto Submit after Solve</div>
+        <div class="toggle-desc">Clicks Continue/Submit automatically</div>
+      </div>
+      <label class="toggle"><input type="checkbox" id="asTog"/><span class="slider"></span></label>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-bottom:12px;">
+      <button class="btn btn-ghost" id="scanBtn">🔎 Scan Only</button>
+      <button class="btn btn-primary" id="solveBtn">🔍 Solve Captcha</button>
+    </div>
+
+    <div class="divider"></div>
+    <div class="section-label" style="margin-top:0;">Gemini API Key</div>
+
+    <input type="text" id="apikey" placeholder="AIzaSy…" autocomplete="off" spellcheck="false" style="margin-bottom:8px;"/>
+
+    <div class="toggle-row" style="margin-bottom:6px;">
+      <div class="toggle-info">
+        <div class="toggle-name">Auto Detect on Page Load</div>
+        <div class="toggle-desc">Triggers solver when captcha appears on reviewBooking</div>
+      </div>
+      <label class="toggle"><input type="checkbox" id="autoDetect" checked/><span class="slider"></span></label>
+    </div>
+
+    <div class="toggle-row" style="margin-bottom:8px;">
+      <div class="toggle-info">
+        <div class="toggle-name">Auto Submit (saved setting)</div>
+        <div class="toggle-desc">Persists across sessions</div>
+      </div>
+      <label class="toggle"><input type="checkbox" id="autoSubmit"/><span class="slider"></span></label>
+    </div>
+
+    <div id="status" style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);min-height:14px;margin-bottom:8px;"></div>
+
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-ghost" id="testBtn">🧪 Test Key</button>
+      <button class="btn btn-primary" id="saveBtn">💾 Save</button>
+    </div>
+
+    <div class="notes-box" style="margin-top:12px;">
+      <div class="notes-title">Instructions</div>
+      <ul class="notes-list">
+        <li>Auto-runs on <b>reviewBooking</b> page only.</li>
+        <li>Shortcut: <b>Alt+Shift+C</b> on any IRCTC page.</li>
+        <li>If auto-fill fails, text is copied — press <b>Ctrl+V</b>.</li>
+        <li>Gemini key is free — 1500 requests/day, no billing needed.</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast">✓ Settings saved</div>
+<script src="popup.js"></script>
+</body>
+</html>
